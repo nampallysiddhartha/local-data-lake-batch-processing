@@ -1,0 +1,25 @@
+# Relative paths are resolved against the project root, never the working directory.
+paths:
+  raw: data/raw
+  cleaned: data/cleaned
+  processed: data/processed
+  logs: logs
+  spark_warehouse: data/spark-warehouse
+random_seed: 42
+dataset_sizes:
+  small: 1000
+  medium: 100000
+  large: 1000000
+spark:
+  app_name: local-data-lake-batch-processing
+  master: local[2]
+  log_level: WARN
+  config:
+    spark.sql.shuffle.partitions: 4
+    spark.default.parallelism: 2
+    spark.driver.memory: 1g
+    spark.ui.enabled: false
+    spark.sql.session.timeZone: UTC
+logging:
+  level: INFO
+  file: application.log
