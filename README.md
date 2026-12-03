@@ -1,8 +1,8 @@
 # Local Data Lake and Large-Scale Batch Processing
 
-Day 2 provides configuration loading, directory setup, reusable application
-logging, and local Spark initialization. Data generation and pipeline stages
-remain placeholders.
+The project provides configuration loading, directory setup, reusable application
+logging, local Spark initialization, and reproducible synthetic business CSVs.
+Ingestion and later pipeline stages remain placeholders.
 
 ## Prerequisites
 
@@ -75,8 +75,10 @@ severity, logger name, module name and message. Propagation is disabled to avoid
 root-handler duplicates. Logs default to `logs/application.log`; log rotation
 is outside this initial setup. Spark JVM logging uses the separate `spark.log_level`.
 
-The seed and dataset sizes are configuration only. No data is generated and no
-global random seed is changed. `initialize_spark()` creates directories, selects
+The seed and dataset sizes are consumed by the explicit data generator command;
+loading configuration does not generate data or change the global random state.
+
+`initialize_spark()` creates directories, selects
 the current Python interpreter for local workers unless explicitly overridden,
 and returns a Spark session. The caller must stop it. Existing Spark sessions
 can be reused; restart the session/process when changing startup settings such
@@ -94,3 +96,20 @@ as driver memory or the master.
 The Spark test is not silently skipped if Java is unavailable. Fix `JAVA_HOME`
 and rerun it. Generated data, virtual environments, local tools, caches, logs
 and database state are excluded from Git; directory `.gitkeep` files remain tracked.
+
+## Synthetic business data (Day 3)
+
+```powershell
+.\.venv\Scripts\python.exe -m src.data_generator --size small
+```
+
+This writes customers, products, orders and order items under `data/raw/source/`.
+Use `--overwrite` to explicitly replace an existing dataset. Generation uses
+`random_seed`, `dataset_sizes` (order counts), and the `generation` configuration
+section. It requires no Spark session or Java. Prices and totals use integer
+cents with exact decimal CSV values. See [dataset schema](docs/dataset_schema.md)
+for columns, key relationships, size presets, date rules and reproducibility.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_data_generator.py
+```

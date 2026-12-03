@@ -23,3 +23,30 @@ spark:
 logging:
   level: INFO
   file: application.log
+
+generation:
+  # Order counts come from dataset_sizes above.
+  profiles:
+    small:
+      customers: 100
+      products: 50
+    medium:
+      customers: 10000
+      products: 1000
+    large:
+      customers: 100000
+      products: 10000
+  customer_start_date: '2023-01-01'
+  order_start_date: '2024-01-01'
+  order_end_date: '2024-12-31'
+  min_items_per_order: 1
+  max_items_per_order: 5
+  max_quantity: 10
+  min_price_cents: 100
+  max_price_cents: 100000
+  categories:
+    - Electronics
+    - Home
+    - Clothing
+    - Books
+    - Sports
