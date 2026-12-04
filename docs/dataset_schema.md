@@ -1,9 +1,9 @@
 # Synthetic business dataset schema
 
 The generator writes UTF-8, comma-delimited CSV files with a single header row,
-LF line endings, no index column and no null/empty fields under
+LF line endings and no index column under
 `data/raw/source/`. CSV quoting follows the Python standard library's default
-Excel dialect. Dates use `YYYY-MM-DD`. All monetary columns represent USD with
+Excel dialect. In clean mode there are no null/empty fields. Dates use `YYYY-MM-DD`. All monetary columns represent USD with
 exactly two fractional digits; read them as DECIMAL, never binary floating point.
 
 ## Tables
@@ -73,10 +73,73 @@ Run from the repository root. Spark and Java are not needed for generation.
 The Python API is `generate_data(config, size="small", overwrite=False)` and
 returns the actual row counts by table. Each preset writes to the same source
 folder. Existing target files are refused by default; `--overwrite` replaces
-only the four generated CSVs and leaves other files alone. Generation completes
+the four generated CSVs and their generation summary and leaves other files alone. Generation completes
 in a temporary sibling directory before publishing with individual file
 replacements. Failures during generation preserve existing outputs; filesystem
 failures during publication can leave a partial set. Concurrent writers are
 unsupported. Temporary output is cleaned up on normal success or exceptions.
-Generated CSVs remain ignored by Git. No defects are injected and no ingestion,
-cleaning, partitioning or batch processing is performed.
+Generated outputs remain ignored by Git. Clean mode is the default. Optional
+defect simulation is described below; no ingestion, cleaning, partitioning or
+batch processing is performed.
+
+## Defect simulation (Day 4)
+
+The constraints above describe **clean mode**. `generation.defects.enabled`
+defaults to false. Enable it in YAML or select a mode explicitly:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.data_generator --size small --mode defective --overwrite
+.\.venv\Scripts\python.exe -m src.data_generator --size small --mode clean --overwrite
+```
+
+The Python API also accepts `mode="clean"` or `mode="defective"`; omitting it
+uses the YAML flag. Explicit clean mode ignores the configured probabilities
+for injection and preserves clean CSV contents. Old configs without a defects
+section continue to generate clean data. All supplied rates are validated even
+when clean mode is selected. Unspecified rates default to zero.
+
+Rates in `generation.defects.rates` are independent probabilities in [0, 1] per
+eligible row, not exact percentages or fractions of the whole dataset:
+
+| Rate key | Eligible fields | Mutation |
+| --- | --- | --- |
+| `missing_values` | Customers: email; products: product_name; orders: status; order items: unit_price | Empty CSV field |
+| `duplicate_keys` | Primary key in all tables, excluding each table's first row | Replace the key with that table's first key |
+| `malformed_dates` | Customers: signup_date; orders: order_date | `not-a-date` |
+| `negative_quantities` | Order items: quantity | Negate the positive quantity |
+| `invalid_foreign_keys` | Orders: customer_id; order items: product_id | `INVALID_<table>_<row number>`, outside generated ID namespaces |
+| `inconsistent_categories` | Products: category | Swap case and pad with spaces; ensure the result is outside configured categories |
+
+Each defect uses a separate seeded random stream per table, independent from
+clean generation and other defect types. Enabling a different defect does not
+change existing selection decisions. Fields are distinct, so combined defects
+do not overwrite one another. Rows can receive multiple defects. Row counts and
+CSV headers never change. Duplicate injection mutates keys rather than adding
+rows: rate 1 produces N-1 excess duplicate keys in a table of N rows, with the
+first row retained as an anchor. A one-row table cannot receive that defect.
+Rate 1 affects every eligible row; rate 0 affects none. Intermediate rates may
+produce zero events in small tables, so inspect actual counts.
+
+`generation_summary.json` is written beside the CSVs in both modes. It contains
+summary version, size, mode, seed, configured rates, row counts, per-table
+eligible counts, actual injected counts and totals by defect. Clean mode reports
+zero injections while retaining configured rates and eligible counts. Counts
+measure direct field mutations in persisted rows, not unique affected records,
+a quality scan, or estimated counts derived from rates. Secondary effects are
+not counted: duplicated parent keys can leave orphan references, and negative
+quantities deliberately retain the original positive line totals/order totals.
+No repair or recalculation is performed. The summary has no timestamps or output
+paths, making it reproducible along with the CSVs for fixed inputs.
+
+The generator stages clean CSVs, streams a defect pass one table at a time, and
+stages the summary before publishing all five files with individual replacements.
+Existing output protection also covers a summary-only destination. Injection
+failures preserve prior outputs; publication is still not a multi-file atomic
+transaction. The defect pass uses bounded row memory. Logs contain row counts
+and aggregate defect counts, never full records or datasets. Clean and defective
+modes use the same destination, so `--overwrite` explicitly replaces the previous
+snapshot. Run tests using:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_defects.py
+```

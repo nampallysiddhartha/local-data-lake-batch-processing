@@ -50,3 +50,13 @@ generation:
     - Clothing
     - Books
     - Sports
+  defects:
+    enabled: false
+    # Probabilities per eligible row, not guaranteed exact percentages.
+    rates:
+      missing_values: 0.02
+      duplicate_keys: 0.01
+      malformed_dates: 0.01
+      negative_quantities: 0.02
+      invalid_foreign_keys: 0.01
+      inconsistent_categories: 0.05

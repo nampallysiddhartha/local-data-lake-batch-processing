@@ -113,3 +113,24 @@ for columns, key relationships, size presets, date rules and reproducibility.
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests/test_data_generator.py
 ```
+
+## Data quality simulation (Day 4)
+
+Clean generation remains the default. Set `generation.defects.enabled: true`
+or explicitly select defective mode to apply the six configurable probabilities:
+missing values, duplicate keys, malformed dates, negative quantities, invalid
+foreign keys and inconsistent categories.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.data_generator --size small --mode defective --overwrite
+# Force clean output even when defects are enabled in YAML:
+.\.venv\Scripts\python.exe -m src.data_generator --size small --mode clean --overwrite
+.\.venv\Scripts\python.exe -m pytest -q tests/test_defects.py
+```
+
+Both modes write `data/raw/source/generation_summary.json` with actual injected
+counts, eligible counts and generation metadata. Existing CSVs and summaries
+require explicit overwrite. Logs show aggregate counts without dumping records.
+See [defect semantics and schema](docs/dataset_schema.md#defect-simulation-day-4)
+for eligible fields, rate semantics and secondary effects. No records are cleaned
+or repaired.
