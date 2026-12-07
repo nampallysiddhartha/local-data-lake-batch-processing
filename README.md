@@ -1,8 +1,9 @@
 # Local Data Lake and Large-Scale Batch Processing
 
 The project provides configuration loading, directory setup, reusable application
-logging, local Spark initialization, and reproducible synthetic business CSVs.
-Ingestion and later pipeline stages remain placeholders.
+logging, local Spark initialization, reproducible synthetic business CSVs,
+configurable defect simulation, and lossless raw batch ingestion.
+Business cleaning and later pipeline stages remain placeholders.
 
 ## Prerequisites
 
@@ -134,3 +135,28 @@ require explicit overwrite. Logs show aggregate counts without dumping records.
 See [defect semantics and schema](docs/dataset_schema.md#defect-simulation-day-4)
 for eligible fields, rate semantics and secondary effects. No records are cleaned
 or repaired.
+
+## Raw batch ingestion (Day 5)
+
+Generate source CSVs first, then run with Java 17 configured:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.ingestion --batch-id day5_001
+# Or omit --batch-id to generate a unique UTC-based ID:
+.\.venv\Scripts\python.exe -m src.ingestion
+```
+
+The four source CSVs remain unchanged. New batches are written under
+`data/raw/ingested/batch_id=<id>/`, with a `records.jsonl` file per table and
+`manifest.json` containing checksums and reconciled row counts. Existing batch
+IDs are refused. Every record includes its batch ID, source filename, UTC
+ingestion timestamp, record number and original CSV text. Explicit PySpark
+string schemas retain malformed business values, while structural CSV errors
+are retained as corrupt records. No business cleaning or aggregation occurs.
+
+See [raw ingestion](docs/ingestion.md) for output schemas, count semantics,
+malformed CSV handling and local writer limitations.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_ingestion.py
+```
