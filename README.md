@@ -5,6 +5,10 @@ logging, local Spark initialization, reproducible synthetic business CSVs,
 configurable defect simulation, and lossless raw batch ingestion.
 Business cleaning and later pipeline stages remain placeholders.
 
+Day 6 adds read-only PySpark quality profiling. Run `python -m src.data_quality`
+with an ingested batch path to create a structured report under
+`outputs/quality/`; see [quality profiling](docs/quality.md).
+
 ## Prerequisites
 
 - 64-bit Python **3.11** (the tested project baseline).

@@ -27,5 +27,6 @@ spark-warehouse/
 metastore_db/
 derby.log
 artifacts/
+outputs/**
 *.duckdb
 *.duckdb.wal
