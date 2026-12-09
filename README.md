@@ -164,3 +164,6 @@ malformed CSV handling and local writer limitations.
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests/test_ingestion.py
 ```
+
+Day 7 cleans only customers and products into Parquet and quarantines rejected
+rows. See [customer/product cleaning](docs/cleaning.md).
