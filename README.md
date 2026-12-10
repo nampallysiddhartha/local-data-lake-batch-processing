@@ -167,3 +167,7 @@ malformed CSV handling and local writer limitations.
 
 Day 7 cleans only customers and products into Parquet and quarantines rejected
 rows. See [customer/product cleaning](docs/cleaning.md).
+
+Day 8 adds validation and quarantine for orders and order items, including
+foreign-key checks against the cleaned dimensions. It does not calculate KPIs;
+see [transaction cleaning](docs/transactions.md).
