@@ -171,3 +171,7 @@ rows. See [customer/product cleaning](docs/cleaning.md).
 Day 8 adds validation and quarantine for orders and order items, including
 foreign-key checks against the cleaned dimensions. It does not calculate KPIs;
 see [transaction cleaning](docs/transactions.md).
+
+Day 9 adds one-row-per-item transaction enrichment with decimal-safe revenue,
+date dimensions, cardinality checks, and eligibility flags. See
+[transaction enrichment](docs/enrichment.md).
