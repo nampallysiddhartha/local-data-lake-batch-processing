@@ -18,3 +18,13 @@ rows; duplicates are a subset of quarantine and are counted separately without
 being counted again as generic rejects. Stage reports include durations, stage
 order, counts, and failure logging. The pipeline does not perform incremental
 cross-batch processing or create processed-layer aggregates.
+
+Day 11 exposes the flow through `src/batch_processing.py::run_batch`, the
+central engine API. It accepts configuration, Spark, batch ID, optional input
+and output roots, overwrite policy, and injectable stage functions for failure
+simulation. It writes `outputs/batch_processing/batch_report_<id>.json` with
+running/success/failed status, UTC lifecycle times, stage durations, counts and
+failure details. A failed stage raises `BatchProcessingError`; the report is
+persisted as failed and no later stage runs. Existing ingested batches are
+reused, while cleaned/enriched destinations can be safely overwritten for a
+rerun. Incremental manifests and command-line entry points remain out of scope.
