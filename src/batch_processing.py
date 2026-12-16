@@ -12,10 +12,11 @@ from pyspark.sql import SparkSession
 from src.data_quality import profile_batch
 from src.enrichment import enrich_batch
 from src.ingestion import ingest_data
+from src.processed import process_batch
 from src.transformation import clean_batch
 from src.utils import setup_logger
 
-STAGE_ORDER = ("ingestion", "profiling", "cleaning", "enrichment")
+STAGE_ORDER = ("ingestion", "profiling", "cleaning", "enrichment", "processed")
 
 
 class BatchProcessingError(RuntimeError):
@@ -53,7 +54,7 @@ def run_batch(config: Mapping[str, Any], spark: SparkSession, *, batch_id: str,
     report_root.mkdir(parents=True, exist_ok=True)
     report_path = report_root / f"batch_report_{batch_id}.json"
     report: dict[str, Any] = {"engine_version": 1, "batch_id": batch_id, "status": "running", "started_at": _utc(), "completed_at": None, "stage_order": list(STAGE_ORDER), "stages": [], "counts": None, "input_path": str(raw_root), "output_path": str(clean_root)}
-    impl = {"ingestion": ingest_data, "profiling": profile_batch, "cleaning": clean_batch, "enrichment": enrich_batch}
+    impl = {"ingestion": ingest_data, "profiling": profile_batch, "cleaning": clean_batch, "enrichment": enrich_batch, "processed": process_batch}
     if stages:
         impl.update(stages)
 
@@ -78,7 +79,12 @@ def run_batch(config: Mapping[str, Any], spark: SparkSession, *, batch_id: str,
         started = time.perf_counter()
         enriched = impl["enrichment"](config, spark, cleaned["output_directory"], output_directory=clean_root / "enriched", overwrite=overwrite)
         report["stages"].append({"stage": "enrichment", "status": "success", "duration_seconds": round(time.perf_counter() - started, 6), "counts": {"enriched_rows": enriched.get("enriched_rows", 0)}})
-        report.update({"status": "success", "completed_at": _utc(), "counts": _counts(cleaned), "ingestion": ingestion, "quality": quality, "cleaning": cleaned, "enrichment": enriched})
+        processed = None
+        if stages is None or "processed" in stages:
+            started = time.perf_counter()
+            processed = impl["processed"](config, spark, enriched["output_directory"], cleaned_batch=cleaned["output_directory"], output_directory=clean_root.parent / "processed", overwrite=overwrite)
+            report["stages"].append({"stage": "processed", "status": "success", "duration_seconds": round(time.perf_counter() - started, 6), "counts": processed.get("outputs", {})})
+        report.update({"status": "success", "completed_at": _utc(), "counts": _counts(cleaned), "ingestion": ingestion, "quality": quality, "cleaning": cleaned, "enrichment": enriched, "processed": processed})
         save()
         logger.info("Batch completed successfully batch=%s", batch_id)
         return report

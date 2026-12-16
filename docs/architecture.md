@@ -28,3 +28,6 @@ failure details. A failed stage raises `BatchProcessingError`; the report is
 persisted as failed and no later stage runs. Existing ingested batches are
 reused, while cleaned/enriched destinations can be safely overwritten for a
 rerun. Incremental manifests and command-line entry points remain out of scope.
+## Processed layer
+
+The batch engine writes `processed/batch_id=<id>/` summaries from enriched transactions: daily sales, monthly revenue, product/category, customer purchases, and order-status metrics. Revenue summaries include only eligible lines; order-level status counts are deduplicated so multi-item orders count once, while orders without items remain available to status metrics.
