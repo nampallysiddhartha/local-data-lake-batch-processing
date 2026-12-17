@@ -31,3 +31,7 @@ rerun. Incremental manifests and command-line entry points remain out of scope.
 ## Processed layer
 
 The batch engine writes `processed/batch_id=<id>/` summaries from enriched transactions: daily sales, monthly revenue, product/category, customer purchases, and order-status metrics. Revenue summaries include only eligible lines; order-level status counts are deduplicated so multi-item orders count once, while orders without items remain available to status metrics.
+
+## Parquet partitioning
+
+`src/partitioning.py` provides reusable Snappy-compressed Parquet writes and read-back verification. Transaction-shaped data can be partitioned by `order_year` and `order_month`; dimensions and small summaries remain unpartitioned to avoid excessive directories and small files. Partitioning improves selective date reads, but output partition counts should remain proportional to data volume rather than creating one file per record.
