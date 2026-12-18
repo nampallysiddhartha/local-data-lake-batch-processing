@@ -35,3 +35,7 @@ The batch engine writes `processed/batch_id=<id>/` summaries from enriched trans
 ## Parquet partitioning
 
 `src/partitioning.py` provides reusable Snappy-compressed Parquet writes and read-back verification. Transaction-shaped data can be partitioned by `order_year` and `order_month`; dimensions and small summaries remain unpartitioned to avoid excessive directories and small files. Partitioning improves selective date reads, but output partition counts should remain proportional to data volume rather than creating one file per record.
+
+## Incremental processing
+
+`src/incremental.py` maintains an atomic local JSON manifest keyed by batch ID. Each entry records a source SHA-256 fingerprint and lifecycle status. A successful batch is skipped, a conflicting reuse is rejected, and failed batches remain retryable. Publication callbacks stage and validate outputs before the manifest is marked successful; no streaming or external orchestration is involved.
